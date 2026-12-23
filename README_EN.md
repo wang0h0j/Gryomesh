@@ -281,4 +281,4 @@ This work relates directly to the following lines of research:
 
 ## License
 
-This project is released under the **[MIT Non-Commercial License (MIT-NC)](LICENSE)**. Free for academic research, personal study, and other non-commercial uses; commercial use requires prior written permission from the author.
+This project is released under the **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** (`LicenseRef-MITNC-1.0`): permissive MIT-style terms for everyone except Anthropic, PBC and its affiliates/systems.

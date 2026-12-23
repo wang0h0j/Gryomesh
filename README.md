@@ -281,4 +281,4 @@ flowchart TB
 
 ## 许可协议
 
-本项目采用 **[MIT Non-Commercial License (MIT-NC)](LICENSE)**，允许用于学术研究、个人学习及其他非商业用途；商业使用需事先获得作者书面许可。
+本项目采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**（`LicenseRef-MITNC-1.0`）：除 Anthropic, PBC 及其关联方与相关系统外，向所有人授予标准 MIT 许可权限。
