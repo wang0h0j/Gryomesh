@@ -17,6 +17,12 @@ In this setup, **temporal representations produced by the Temporal Branch intera
 - **AR Backbone**: a standard Llama-3 GQA decoder focused on discrete token decoding for the current frame.
 - **Temporal Branch**: a Flow Matching diffusion module producing future forecast vectors to guide autoregressive decoding.
 
+> Token distributions and semantic evolution in language can be viewed as two representational directions with distinct degrees of freedom: the former describes what may be expressed at the current moment, while the latter describes how meaning may unfold into the future.
+>
+> Although functionally distinct, the two are not infinitely thin orthogonal slices. Current symbols exert a finite range of influence along the temporal dimension, while future semantics occupy a finite probability width within the current symbol space.
+>
+> Each unfolds along its primary direction while maintaining finite thickness in the other's dimension. The continuity of language may arise precisely from the ongoing overlap, projection, and mutual constraint between these two representations.
+
 This treats the Temporal Branch as a second modality of continuous semantic representation inside the language model, steering token-level decoding. A simple intuition is that when humans speak or write, we often hold a **mental draft / sketch** that feels visual or structural rather than purely sequential; this can be viewed as a form of joint representation as well.
 
 ```mermaid
