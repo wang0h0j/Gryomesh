@@ -415,13 +415,17 @@ class TinyFocusLM(nn.Module):
         shuffle_plan: bool = False,
         zero_plan: bool = False,
         capture_layers: Optional[set[int]] = None,
+        append_tail_plan: bool = False,
     ) -> dict[str, object]:
         cfg = self.cfg
         bsz, seq_len = ids_dev.shape
         c_len, p_len, r_len = cfg.chunk_tokens, cfg.patch_size, cfg.plan_tokens
         half_r, q_r = r_len // 2, r_len // 4
         n_full = seq_len // c_len
-        n_ins = max(0, n_full - 1) if (seq_len % c_len == 0) else n_full
+        if append_tail_plan and labels is None and seq_len > 0 and (seq_len % c_len == 0):
+            n_ins = n_full
+        else:
+            n_ins = max(0, n_full - 1) if (seq_len % c_len == 0) else n_full
         dtype = self.lm_head.weight.dtype
 
         e_mem = None
