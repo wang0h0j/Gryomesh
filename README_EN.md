@@ -6,7 +6,6 @@
 > **Status**: Both the models and experiments in this project are still actively running and evolving. This repository hosts the interim technical note and a minimal reproducible script, and will be updated as experiments progress.
 >
 > - Minimal reproducible training script: [`examples/train_tiny_focus.py`](examples/train_tiny_focus.py) (single-file, PyTorch-only, optional `--use_engram 1`)
-> - Lean 4 formal verification of multi-scale overlapping bands: [`lean/OverlappingBands.lean`](lean/OverlappingBands.lean)
 
 ## 1. Motivation and Hypothesis
 
@@ -168,7 +167,7 @@ One possible guess is that `PatchConceptVAE` already preserves most lexical deta
 
 1. **Scaling**: Test whether this joint-representation structure scales cleanly to larger active parameter counts (e.g., `1B–7B+`) and fuller training budgets (full annealing plus high-quality code/math and instruction SFT), along with stricter IsoFLOP baselines.
 2. **Editable Temporal Branch and External Interfaces (`Forecast Bus`)**: Treat the temporal planning branch as a standardized latent interface—exploring external vector databases (Stage-2 Latent-RETRO with frozen VAE coordinates), latent recurrence (`Loop`), mesh-like inter-module links, or external steering models to improve controllability, predictability, and domain editability.
-3. **Refining Branch Allocation and Embedding (`v3` exploration)**: Shift more depth into the planning tower while keeping the AR module as a lighter local decoder, combined with a log-spaced overlapping multi-scale band pyramid (`0–64 / 0–192 / 64–512 / 256–2048`) and learnable per-layer band routers (`PerLayerBandRouter`). Properties of overlapping bands—cross-boundary coverage, difference invertibility, variance reduction, boundary-jump smoothing, and linear redundancy bounds—are formally verified in Lean 4 in [`lean/OverlappingBands.lean`](lean/OverlappingBands.lean).
+3. **Refining Branch Allocation and Embedding (`v3` exploration)**: Shift more depth into the planning tower while keeping the AR module as a lighter local decoder, combined with a log-spaced overlapping multi-scale band pyramid (`0–64 / 0–192 / 64–512 / 256–2048`) and learnable per-layer band routers (`PerLayerBandRouter`).
 
 ---
 
