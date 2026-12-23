@@ -136,7 +136,11 @@ Because the runs are still small-scale and early in pre-training (`7.24B` tokens
 
 #### Geometric Specialization Across Attention Layers: Detailed 6-Layer Comparison
 
-To inspect how these architectural changes reshape internal information routing, we extract averaged attention matrices (`log10` scale, clipped at `1e-5`) at six evenly spaced layers (`L00 / L04 / L08 / L12 / L16 / L19`) on the exact same unseen Zhihu passage (first `192` tokens, i.e., three 64-token chunks `Chunk 0 / Chunk 1 / Chunk 2`). To avoid cold-start boundary effects, all quantitative breakdowns below are measured using **`Chunk 2` as the Query window**.
+To inspect how these architectural changes reshape internal information routing, we extract averaged attention matrices at six evenly spaced layers (`L00 / L04 / L08 / L12 / L16 / L19`) on the exact same unseen Zhihu passage (first `192` tokens, i.e., three 64-token chunks `Chunk 0 / Chunk 1 / Chunk 2`). To avoid cold-start boundary effects, all quantitative breakdowns below are measured using **`Chunk 2` as the Query window**.
+
+> **Reading the Heatmaps (Brightness Scale & Guide Lines)**:
+> - Colors use the `magma` palette on a `log10(Attention)` scale spanning `[-5, 0]`: **bright yellow / orange bands** indicate high attention weights (~`10^-2` to `10^-1`), **magenta / purple** indicates moderate weights (~`10^-3`), and **dark purple / near-black bands** indicate very low weights (`< 10^-4`, effectively ignored). The solid black upper-right triangle is the causal mask.
+> - In `Focus` and `Focus + Engram`, **cyan dashed lines** mark the start of each 16-slot `<P>` planning block (`64`, `144`), and **green dashed lines** mark its end (`80`, `160`).
 
 ##### 1. `Llama-Baseline` (25.74B, full epoch): Heavy Token-0 Attention Sinks in Mid-to-Deep Layers
 
@@ -190,6 +194,13 @@ Compared with `Llama-Baseline`, `Focus` displays two distinct structural pattern
 Comparing `Focus` and `Focus + Engram` side by side reveals two consistent effects:
 1. **Preservation of the Four-Stage U-Shaped Rhythm**: `L00 (56.7%) → L04–L08 (23.7%–25.1%) → L12–L16 (47.4%–55.1%) → L19 (40.9%)`, suggesting that this layer-wise division of labor is a stable emergent property of the dual-stream constraints rather than a run-specific artifact.
 2. **Clear Shift Toward Longer Horizons**: Across all mid-to-deep layers (`L12 / L16 / L19`), **short-range past (`0–3`) is largely vacated (e.g., `20.24% → 3.35%` at `L16`)**, while the freed attention mass shifts directly into **long-range past (`4–7`: `3.38% → 22.22%` at `L16`; `14.20% → 24.40%` at `L00`)** and **long-range future (`12–15`: `5.12% → 9.33%` at `L16`)**, with `Chunk 2` attending even more heavily to distant `P0` (`29.88%`).
+
+##### Closer Look at the Dark Bands After Layer 16 (`L16 → L19`)
+
+Two distinct dark regions appear between `L16` and the final layer `L19` (layer 20): **the darkening lower-left distant-text region**, and **narrow vertical dark stripes inside the `<P>` columns**. Inspecting all five tail layers (`L15–L19`) reveals the corresponding transitions:
+
+- **Lower-left distant-text darkening (`L17–L18` cross-check → `L19` contraction)**: After `<P>` peaks at `L16`, `L17–L18` temporarily reduce `<P>` share by ~`15%–18%` (`Focus`: `49.7% → 32.4%`; `Focus + Engram`: `55.1% → 36.7%`) while increasing attention to distant text (`>8t`) up to `39%–43%`. At the final layer `L19`, distant-text share drops sharply (`Focus`: `42.6% → 22.4%`, attention entropy `4.11 → 3.67`) while local 8-token neighbor attention jumps (`Focus`: `17.7% → 43.5%`; `Focus + Engram`: `15.8% → 31.3%`). The dark lower-left triangle at `L19` thus reflects the exit layer dropping broad distant reading and narrowing onto local neighbors plus `<P>` for next-token projection.
+- **Vertical dark stripes inside `<P>` mark suppressed horizon groups**: In `Focus`, the dark stripe across `L16–L19` lies on long-range past (`4–7`, only `2.6%–4.5%`). In `Focus + Engram`, it flips to short-range past (`0–3`), dropping as low as `1.14%` at `L17` and `0.46%` at `L18`, appearing almost black under `log10` scaling. The exact functional role of these late-layer dark bands warrants further probing.
 
 ##### Side-by-Side Summary
 
