@@ -255,6 +255,30 @@ flowchart TB
 
 ---
 
+## 六、相关工作与参考文献
+
+本文的架构设计与实验观察与以下研究工作直接相关：
+
+- **联合表征与概念空间语言建模**
+  - Assran et al., *Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA)*, CVPR 2023. [arXiv:2301.08243](https://arxiv.org/abs/2301.08243)
+  - Huang, LeCun & Balestriero, *LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures*, 2025. [arXiv:2509.14252](https://arxiv.org/abs/2509.14252)
+  - Meta FAIR, *Large Concept Models: Language Modeling in a Sentence Representation Space (LCM)*, 2024. [arXiv:2412.08821](https://arxiv.org/abs/2412.08821)
+- **自回归与扩散混合建模**
+  - Peebles & Xie, *Scalable Diffusion Models with Transformers (DiT)*, ICCV 2023. [arXiv:2212.09748](https://arxiv.org/abs/2212.09748)
+  - Zhou et al., *Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model*, ICLR 2025. [arXiv:2408.11039](https://arxiv.org/abs/2408.11039)
+  - Deng et al., *BAGEL: Emerging Properties in Unified Multimodal Pretraining*, 2025. [arXiv:2505.14683](https://arxiv.org/abs/2505.14683)
+  - Nie et al., *Large Language Diffusion Models (LLaDA)*, NeurIPS 2025. [doi:10.52202/085713-1689](https://doi.org/10.52202/085713-1689)
+- **条件记忆、检索增强与注意力机制**
+  - DeepSeek-AI, *Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models (Engram)*, ACL 2026. [doi:10.18653/v1/2026.acl-long.226](https://doi.org/10.18653/v1/2026.acl-long.226)
+  - Qwen Team, *Qwen4-35B-A3B* (N-gram / Engram conditional memory integration), Dec 2026. [HuggingFace](https://huggingface.co/Qwen/Qwen4-35B-A3B)
+  - Borgeaud et al., *Improving Language Models by Retrieving from Trillions of Tokens (RETRO)*, ICML 2022. [arXiv:2112.04426](https://arxiv.org/abs/2112.04426)
+  - Xiao et al., *Efficient Streaming Language Models with Attention Sinks*, ICLR 2024. [arXiv:2309.17453](https://arxiv.org/abs/2309.17453)
+  - Press, Smith & Lewis, *Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation (ALiBi)*, ICLR 2022. [arXiv:2108.12409](https://arxiv.org/abs/2108.12409)
+- **开源工程参考**
+  - Jingyao Gong, *MiniMind*. [GitHub](https://github.com/jingyaogong/minimind)
+
+---
+
 ## 许可协议
 
 本项目采用 **[MIT Non-Commercial License (MIT-NC)](LICENSE)**，允许用于学术研究、个人学习及其他非商业用途；商业使用需事先获得作者书面许可。
