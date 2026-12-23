@@ -1,6 +1,8 @@
 # 专注是注意力的下一步（Focus is the Next Step）
 ### ——类似联合表征学习的语言模型训练方法
 
+**中文** | [English](README_EN.md)
+
 > **状态说明**：本项目模型与相关实验仍在持续训练、迭代与完善中，本仓库为阶段性技术报告与最小可复现代码，后续将随实验进展持续更新。
 >
 > - 最小可复现训练脚本：[`examples/train_tiny_focus.py`](examples/train_tiny_focus.py)（单文件，仅依赖 PyTorch，可选开启 `--use_engram 1`）
