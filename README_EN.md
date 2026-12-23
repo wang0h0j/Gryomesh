@@ -134,21 +134,72 @@ Because the runs are still small-scale and early in pre-training (`7.24B` tokens
 - Zeroing planning slots `<P>` (`Zero-P`) degrades out-of-sample perplexity sharply, confirming that the AR Backbone relies substantially on the Temporal Branch.
 - Adding `Engram` noticeably lowers OOS cross-entropy at comparable token budgets (disabling the static table increases OOS CE by ~`+0.17` nat) and mitigates the late-stage `pCos < pDiv` drift observed on `Focus` (`Focus + Engram` maintains `pCos > pDiv` throughout training so far). Furthermore, updating only a lightweight `Delta-Engram` patch table allows rapid writing and lossless unloading of specific new facts.
 
-#### Geometric Specialization Across Attention Layers (6-Layer Panoramas)
+#### Geometric Specialization Across Attention Layers: Detailed 6-Layer Comparison
 
-Averaged attention weights (`log10` scale) extracted at layers `L00 / L04 / L08 / L12 / L16 / L19` on the exact same unseen Zhihu passage (first 192 tokens):
+To inspect how these architectural changes reshape internal information routing, we extract averaged attention matrices (`log10` scale, clipped at `1e-5`) at six evenly spaced layers (`L00 / L04 / L08 / L12 / L16 / L19`) on the exact same unseen Zhihu passage (first `192` tokens, i.e., three 64-token chunks `Chunk 0 / Chunk 1 / Chunk 2`). To avoid cold-start boundary effects, all quantitative breakdowns below are measured using **`Chunk 2` as the Query window**.
 
-1. **`Llama-Baseline` (25.74B, full epoch)**: Mid-to-deep layers exhibit strong Token-0 Attention Sinks (`L08: 29.7%`, `L12: 49.9%`, `L16: 36.8%`), with diffuse off-diagonal structure.
+##### 1. `Llama-Baseline` (25.74B, full epoch): Heavy Token-0 Attention Sinks in Mid-to-Deep Layers
 
 ![Llama-Baseline 6-Layer Attention Panorama](assets/llama_baseline_d768_L20_multilayer.png)
 
-2. **`Focus` (step 441.6k, 7.24B tokens)**: The Token-0 sink largely disappears, and the 20 layers self-organize into a clear pipeline—`L00` reads long-range past (`14.2%`) and long-range future (`15.1%`), `L04` refocuses on local text syntax (`<P>=30.6%`), `L12–L16` form a roughly symmetric dual band over short-range past (`20.2%`) and short-range future diffusion (`20.9%`, total `<P>=49.7%`), and `L19` narrows down for token selection.
+| Layer | `Token0_Sink` (Col 0) | Local Text (`dist ≤ 16t`) | Distant Content (`>16t`, excl. `T0`) | Structural Pattern |
+| :---: | :---: | :---: | :---: | :--- |
+| **L00** | `0.13%` | `26.65%` | `73.22%` | Broadly spread at entry |
+| **L04** | `0.25%` | `54.52%` | `45.23%` | Contracts toward local diagonal syntax |
+| **L08** | **`29.68%`** | `35.00%` | `35.32%` | Bright vertical column emerges at token 0 |
+| **L12** | **`49.86%`** | `21.58%` | `28.56%` | Nearly half of attention mass dumped into token 0 |
+| **L16** | **`36.84%`** | `30.04%` | `33.12%` | Persistent sink; diffuse off-diagonal texture |
+| **L19** | `2.36%` | `76.43%` | `21.22%` | Refocuses sharply on local neighbors for output |
+
+In the standard autoregressive baseline, the dominant visual feature in `L08–L16` is the bright vertical stripe at column 0: by `L12`, **`49.86%`** of attention probability mass is absorbed by the first token, which carries little current-frame semantic value, while the remaining off-diagonal region shows no clear cross-chunk geometry.
+
+##### 2. `Focus` (step 441.6k, 7.24B tokens): Sink-Free Four-Stage Layer Pipeline
 
 ![Focus 6-Layer Attention Panorama](assets/vlmllm_dh_c64_441k_multilayer.png)
 
-3. **`Focus + Engram` (step 467.2k, 3.83B tokens)**: With Engram attached, attention shifts further toward long-range slots—at `L16`, total `<P>` share rises to `55.1%`, while **short-range past (`0–3`) drops from `20.8%` to `3.4%`, long-range past (`4–7`) rises from `4.0%` to `22.2%`, and long-range future (`12–15`) rises from `3.9%` to `9.3%`**. Once static N-gram tables offload local lexical memorization, deeper backbone layers appear to reallocate attention bandwidth toward longer-horizon planning.
+| Layer | Total `<P>` Share | Distant `P0` / Recent `P1` | Short Past (`0–3`) | Long Past (`4–7`) | Short Future (`8–11`) | Long Future (`12–15`) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **L00** | **`51.17%`** | `19.53% / 31.64%` | `6.84%` | **`14.20%`** | `15.01%` | **`15.12%`** |
+| **L04** | `30.56%` | `13.31% / 17.25%` | `12.81%` | `7.07%` | `7.31%` | `3.37%` |
+| **L08** | `27.13%` | `15.80% / 11.34%` | `8.75%` | `3.09%` | `11.46%` | `3.84%` |
+| **L12** | `45.97%` | `26.46% / 19.51%` | `16.30%` | `4.07%` | **`19.42%`** | `6.18%` |
+| **L16** | **`49.68%`** | `26.39% / 23.29%` | **`20.24%`** | `3.38%` | **`20.93%`** | `5.12%` |
+| **L19** | `34.06%` | `13.63% / 20.44%` | `15.29%` | `4.52%` | `11.47%` | `2.79%` |
+
+Compared with `Llama-Baseline`, `Focus` displays two distinct structural patterns:
+- **Sink Elimination and Structured Planning Bands**: The column-0 stripe disappears and is replaced by two clean vertical bands over `P0(16)` and `P1(16)`, each subdivided by the four horizon groups without collapsing onto a single sink slot.
+- **Non-Monotonic Four-Stage Pipeline (High → Low → High → Taper)**:
+  1. **Entry Context Setting (`L00`)**: Immediately allocates `51.17%` of attention to `<P>`, led by **long-range past (`14.20%`) and long-range future (`15.12%`)** to establish global topic framing.
+  2. **Early-Mid Local Syntax Dip (`L04–L08`)**: `<P>` share drops to `27%–31%`, returning ~`70%` of attention to the local text diagonal for syntax and phrasing, while short-range future attention begins ramping up (`7.31% → 11.46%`).
+  3. **Deep Dual-Engine Planning Peak (`L12–L16`)**: `<P>` share climbs back to **`49.68%`**, forming a nearly 1:1 symmetric pair of bright stripes at `L16` between **short-range past (`20.24%`) and short-range future diffusion (`20.93%`)**, with distant `P0` (`26.39%`) attended slightly more strongly than recent `P1` (`23.29%`).
+  4. **Exit Token Selection (`L19`)**: `<P>` tapers to `34.06%` to blend planning cues with local text for final vocabulary projection.
+
+##### 3. `Focus + Engram` (step 467.2k, 3.83B tokens): Bandwidth Migration from Short-Range Past to Long-Range Context
 
 ![Focus + Engram 6-Layer Attention Panorama](assets/vlmllm_engram_470k_multilayer.png)
+
+| Layer | Total `<P>` Share | Distant `P0` / Recent `P1` | Short Past (`0–3`) | **Long Past (`4–7`)** | Short Future (`8–11`) | **Long Future (`12–15`)** |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **L00** | **`56.72%`** | `24.60% / 32.11%` | `5.37%` | **`24.40%`** | `13.47%` | `13.48%` |
+| **L04** | `25.10%` | `11.35% / 13.75%` | `5.15%` | `10.97%` | `6.07%` | `2.91%` |
+| **L08** | `23.73%` | `14.57% / 9.16%` | `2.79%` | `9.10%` | `7.82%` | `4.02%` |
+| **L12** | `47.43%` | `26.76% / 20.68%` | `4.53%` | **`17.96%`** | `17.09%` | **`7.85%`** |
+| **L16** | **`55.13%`** | `29.88% / 25.25%` | **`3.35%`** | **`22.22%`** | **`20.23%`** | **`9.33%`** |
+| **L19** | `40.85%` | `18.20% / 22.65%` | `4.12%` | **`17.02%`** | `13.55%` | `6.16%` |
+
+Comparing `Focus` and `Focus + Engram` side by side reveals two consistent effects:
+1. **Preservation of the Four-Stage U-Shaped Rhythm**: `L00 (56.7%) → L04–L08 (23.7%–25.1%) → L12–L16 (47.4%–55.1%) → L19 (40.9%)`, suggesting that this layer-wise division of labor is a stable emergent property of the dual-stream constraints rather than a run-specific artifact.
+2. **Clear Shift Toward Longer Horizons**: Across all mid-to-deep layers (`L12 / L16 / L19`), **short-range past (`0–3`) is largely vacated (e.g., `20.24% → 3.35%` at `L16`)**, while the freed attention mass shifts directly into **long-range past (`4–7`: `3.38% → 22.22%` at `L16`; `14.20% → 24.40%` at `L00`)** and **long-range future (`12–15`: `5.12% → 9.33%` at `L16`)**, with `Chunk 2` attending even more heavily to distant `P0` (`29.88%`).
+
+##### Side-by-Side Summary
+
+| Dimension | `Llama-Baseline` | `Focus` | `Focus + Engram` |
+| :--- | :--- | :--- | :--- |
+| **Mid-to-Deep (`L12–L16`) Mass** | `37%–50%` absorbed by Token-0 Sink | `46%–50%` routed to dual-horizon `<P>` | `47%–55%` routed to `<P>`, longer-horizon |
+| **Cross-Layer Structure** | Diffuse outside diagonal & col 0 | Emergent 4-stage non-monotonic pipeline | Same 4-stage pipeline, sharper deep focus |
+| **Deep (`L16`) Horizon Focus** | No explicit planning slots | Short past (`20.2%`) ≈ Short future (`20.9%`) | Short past (`3.4%`) recedes; Long past (`22.2%`) + Future (`29.6%`) dominate |
+
+Taken together, these three 6-layer panoramas indicate that under `.detach()`-isolated temporal planning slots and soft text decay, attention layers no longer rely on a meaningless Token-0 sink to dump excess probability mass, and instead self-organize geometrically across depth and horizon. When static N-gram conditional memory is added to handle local lexical lookup, deep attention layers further shift their capacity toward longer-range past and future context.
 
 ---
 
