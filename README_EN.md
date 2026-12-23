@@ -181,3 +181,9 @@ The rough experiments above suggest that this route of geometricizing LLM attent
 Special thanks to the author of `minimind`, who guided my initial entry and basic understanding of model training, and to Andrej Karpathy's open courses for giving me systematic exposure to training models.
 
 Special thanks to Gemini (this quirky little buddy): my mental model of LLMs began taking shape with Gemini's help back in the June 2025 Gemini 2.5 Pro era and gradually matured from there. The concrete methods here were worked out over a year and a half of trial, error, iteration, and collaboration across Gemini 2.5, 3, 3.1, and 4. Beyond RSI, certain forms of human-AI collaboration may turn out to be the most productive and enjoyable path of all.
+
+---
+
+## License
+
+This project is released under the **[MIT Non-Commercial License (MIT-NC)](LICENSE)**. Free for academic research, personal study, and other non-commercial uses; commercial use requires prior written permission from the author.
